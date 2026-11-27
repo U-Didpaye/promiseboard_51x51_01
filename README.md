@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PromiseBoard
 
-## Getting Started
+**Every repair. One clear update.**  
+51X51 Challenge — Project 01 | Built by Ujwal Didpaye
 
-First, run the development server:
+PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**, **desktop**, and **mobile phone** repair shops. It connects **Shop Owners**, **Technicians**, and **Customers** in one structured workflow built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **shadcn/ui**, and **Supabase** (PostgreSQL, Auth, Storage, and Row Level Security).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Owner Workspace (`/owner/*`)**:
+  - Shop registration (`/register-shop`) with automatic Owner role binding.
+  - Real-time operational overview (active repairs, awaiting approval, waiting for parts, overdue/at-risk repairs, technician workload).
+  - Collision-safe repair intake (`/owner/repairs/new`) generating unique `PB-26001`-style job IDs and cryptographically unpredictable tracking links.
+  - Technician invitations (`/owner/technicians`) with 48-hour one-time invite tokens and specialization tracking (`laptop`, `desktop`, `mobile`, `multiple`).
+  - Versioned quotation review & publication in **INR (`₹`)**, transfer management with Owner override, Recharts analytics, customer directory, and shop settings.
+- **Technician Workspace (`/technician/*`)**:
+  - Strictly scoped to assigned repairs (enforced by both server queries and Supabase RLS).
+  - Separate **Internal Bench Notes** vs. **Customer-Visible Updates**.
+  - Private attachment uploads (intake photos, progress photos, diagnostic PDFs).
+  - Estimate proposals and technician-to-technician transfer requests (assignment never changes until accepted by recipient or overridden by Owner).
+- **Mobile-First Customer Tracking (`/track/[token]`)**:
+  - No customer account required.
+  - Protected by server-side **OTP verification** against the registered mobile number (hashed OTPs, attempt limits, resend cooldown, rate limiting, HMAC-signed HttpOnly session cookies).
+  - Chronological customer-visible timeline and versioned quotation approval/rejection/clarification.
+- **15-Day Post-Closure Retention & Cleanup (`/api/cron/retention`)**:
+  - Countdown begins **only** when a repair reaches `Delivered` or `Cancelled`.
+  - Active repairs are never deleted automatically.
+  - Scheduled cleanup revokes tracking tokens & verification sessions, deletes associated files from Supabase Storage (`repair-attachments`), and anonymizes customer-identifiable records.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Tech Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Framework**: Next.js 16 (App Router, React 19, TypeScript strict mode)
+- **Styling & UI**: Tailwind CSS v4 (emerald-green design system), Lucide React, Recharts, Sonner
+- **Validation**: React Hook Form + Zod
+- **Backend & Data**: Supabase PostgreSQL, Supabase Auth (`@supabase/ssr`), Supabase Storage, Row Level Security (RLS)
+- **Testing**: Vitest
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Setup & Environment Variables
 
-## Deploy on Vercel
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Configure `.env.local`**:
+   Copy `.env.example` to `.env.local` and provide your credentials:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Required variables:
+   - `NEXT_PUBLIC_APP_URL` — e.g. `http://localhost:3000` (or your Vercel URL)
+   - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon/publishable key
+   - `SUPABASE_SERVICE_ROLE_KEY` — Server-side only (never expose to client)
+   - `CUSTOMER_SESSION_SECRET` — Random 32+ char secret for signing customer OTP session cookies
+   - `CRON_SECRET` — Secret protecting `POST /api/cron/retention`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Optional external delivery providers (marked as **Unconfigured** in UI until set):
+   - `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
+   - `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`
+
+3. **Run Database Migrations**:
+   Execute the SQL files in order in your Supabase SQL Editor or via Supabase CLI:
+   - `supabase/migrations/0001_initial_schema.sql`
+   - `supabase/migrations/0002_rls_and_storage.sql`
+
+4. **Optional Demo Seed Data**:
+   After registering your first shop via `/register-shop`, you may run `supabase/seed_demo.sql` in the Supabase SQL Editor to populate clearly marked demo repairs (`is_demo = true`).
+
+5. **Run Development Server & Checks**:
+   ```bash
+   npm run dev
+   npm test
+   npm run typecheck
+   npm run lint
+   npm run build
+   ```
+
+---
+
+## Deployment (Vercel)
+
+1. Push this repository to GitHub and import it into Vercel.
+2. Add all environment variables from `.env.example` to Vercel Project Settings.
+3. `vercel.json` configures a daily cron job (`0 2 * * *` UTC) targeting `/api/cron/retention`. Ensure `CRON_SECRET` is set in Vercel.
+
+## Retention & Provider Limitations
+
+- **Database Backups**: Automated Supabase point-in-time/daily backups retain historical snapshots according to your Supabase plan's backup window.
+- **SMS / Email Delivery**: When `SMS_PROVIDER` or `EMAIL_PROVIDER` is not configured, PromiseBoard records delivery attempts as `unconfigured` and never fakes successful delivery.
