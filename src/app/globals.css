@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --pb-deep: #071d19;
+  --pb-dark: #103d30;
+  --pb-primary: #176b4a;
+  --pb-secondary: #20a568;
+  --pb-lime: #a3e635;
+  --pb-light-green: #eaf5ee;
+  --pb-bg: #f7faf8;
+  --pb-surface: #ffffff;
+  --pb-text: #17251e;
+  --pb-muted: #718078;
+  --pb-border: #e3eae5;
+  --pb-error: #dc5656;
+  --pb-warning: #e9a23b;
+
+  --background: var(--pb-bg);
+  --foreground: var(--pb-text);
+  --card: var(--pb-surface);
+  --card-foreground: var(--pb-text);
+  --primary: var(--pb-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--pb-light-green);
+  --secondary-foreground: var(--pb-dark);
+  --muted: var(--pb-light-green);
+  --muted-foreground: var(--pb-muted);
+  --accent: var(--pb-light-green);
+  --accent-foreground: var(--pb-dark);
+  --destructive: var(--pb-error);
+  --destructive-foreground: #ffffff;
+  --border: var(--pb-border);
+  --input: var(--pb-border);
+  --ring: var(--pb-primary);
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-pb-deep: var(--pb-deep);
+  --color-pb-dark: var(--pb-dark);
+  --color-pb-primary: var(--pb-primary);
+  --color-pb-secondary: var(--pb-secondary);
+  --color-pb-lime: var(--pb-lime);
+  --color-pb-light-green: var(--pb-light-green);
+  --color-pb-bg: var(--pb-bg);
+  --color-pb-text: var(--pb-text);
+  --color-pb-muted: var(--pb-muted);
+  --color-pb-border: var(--pb-border);
+  --color-pb-error: var(--pb-error);
+  --color-pb-warning: var(--pb-warning);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pb-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
