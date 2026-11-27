@@ -85,6 +85,18 @@ export function getRemainingRetentionDays(
   return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+export function countOverdueRepairs(
+  jobs: Array<{ status: string; expected_completion_at: string | null }>,
+  nowMs: number = Date.now()
+): number {
+  return jobs.filter(
+    (j) =>
+      !["delivered", "cancelled"].includes(j.status) &&
+      j.expected_completion_at !== null &&
+      new Date(j.expected_completion_at).getTime() < nowMs
+  ).length;
+}
+
 export function computeEstimateTotals(
   items: Array<{
     item_type: "labour" | "part" | "additional";
