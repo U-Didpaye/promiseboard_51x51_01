@@ -10,4 +10,5 @@
 
 | Date (UTC) | Milestone | Summary | Commit | Verification | Remaining / Notes |
 |---|---|---|---|---|---|
-| 2026-11-27 | Phase 1: Project Foundation | Initialized Next.js App Router, TypeScript strict mode, Tailwind CSS v4 emerald-green design tokens, shadcn/ui base primitives, `.env.example`, and `DEVELOPMENT_LOG.md`. | Pending | `npm run typecheck`, `npm run lint`, `npm run build` | Supabase credentials required in `.env.local` for live DB/Auth. |
+| 2026-11-27 | Phase 1: Project Foundation | Initialized Next.js App Router, TypeScript strict mode, Tailwind CSS v4 emerald-green design tokens, shadcn/ui base primitives, `.env.example`, and `DEVELOPMENT_LOG.md`. | `6bea0e9` | `npm run typecheck`, `npm run lint`, `npm run build` | Supabase credentials required in `.env.local` for live DB/Auth. |
+| 2026-11-27 | Phase 2: Database, Security & Domain Rules | Added normalized 18-table Supabase PostgreSQL migrations (`0001_initial_schema.sql`, `0002_rls_and_storage.sql`), atomic job code & transfer RPCs, SSR/admin clients, middleware, crypto/rate-limit helpers, Zod schemas, and unit tests. | Pending | `npm test` (9/9), `npm run typecheck`, `npm run lint` | Run migrations against target Supabase project once credentials are added. |
