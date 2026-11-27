@@ -11,7 +11,8 @@ import {
 } from "@/components/shared/status-badge";
 import { RepairTimeline } from "@/components/repairs/repair-timeline";
 import { RepairActionsPanel } from "@/components/repairs/repair-actions-panel";
-import { getRemainingRetentionDays } from "@/lib/domain/repair-rules";
+import { TrackingLinkCard } from "@/components/repairs/tracking-link-card";
+import { getRemainingRetentionDays, isRetentionExpired } from "@/lib/domain/repair-rules";
 import { DEVICE_CATEGORY_LABELS, type DeviceCategory, type RepairPriority, type RepairStatus } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import type { Attachment, Estimate, RepairUpdate } from "@/types/database";
@@ -99,6 +100,8 @@ export default async function OwnerRepairDetailPage({
   const remainingRetentionDays = getRemainingRetentionDays(
     job.retention_expires_at
   );
+  const trackingDisabled =
+    job.is_anonymized || isRetentionExpired(job.retention_expires_at);
 
   return (
     <div className="space-y-6">
@@ -208,6 +211,14 @@ export default async function OwnerRepairDetailPage({
               </div>
             </CardContent>
           </Card>
+
+          <TrackingLinkCard
+            repairId={job.id}
+            jobCode={job.job_code}
+            shopName={ctx.shop.name}
+            customerPhone={customer?.phone ?? ""}
+            isDisabled={trackingDisabled}
+          />
 
           <Card>
             <CardHeader>

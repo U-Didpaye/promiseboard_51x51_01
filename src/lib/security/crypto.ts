@@ -19,13 +19,26 @@ export function safeCompareHex(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function getSessionSecret(): string {
+export function getSessionSecret(): string {
   const secret = process.env.CUSTOMER_SESSION_SECRET;
-  if (!secret || secret.length < 16) {
-    // Fallback only for local unconfigured builds; production must set CUSTOMER_SESSION_SECRET.
-    return process.env.SUPABASE_SERVICE_ROLE_KEY || "dev-only-insecure-fallback-key";
+  if (secret && secret.length >= 32) {
+    return secret;
   }
-  return secret;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "CUSTOMER_SESSION_SECRET must be configured in production (minimum 32 characters)."
+    );
+  }
+
+  if (secret && secret.length >= 16) {
+    return secret;
+  }
+
+  // Local development / test-only fallback when CUSTOMER_SESSION_SECRET is not set
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY || "dev-only-local-session-secret-32chars"
+  );
 }
 
 export function signCustomerSessionId(sessionId: string, expMs: number): string {

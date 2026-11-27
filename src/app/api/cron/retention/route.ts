@@ -3,26 +3,23 @@ import { runRetentionCleanup } from "@/lib/retention/cleanup";
 import { getStaffContext } from "@/lib/auth/session";
 import { safeCompareHex } from "@/lib/security/crypto";
 
-export async function POST(request: Request) {
+async function isCronAuthorized(request: Request): Promise<boolean> {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
-
-  let authorized = false;
 
   if (cronSecret && authHeader?.startsWith("Bearer ")) {
     const provided = authHeader.slice("Bearer ".length).trim();
     if (safeCompareHex(provided, cronSecret)) {
-      authorized = true;
+      return true;
     }
   }
 
-  if (!authorized) {
-    const ctx = await getStaffContext();
-    if (ctx && ctx.role === "owner") {
-      authorized = true;
-    }
-  }
+  const ctx = await getStaffContext();
+  return Boolean(ctx && ctx.role === "owner");
+}
 
+async function handleRetentionCron(request: Request) {
+  const authorized = await isCronAuthorized(request);
   if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -39,4 +36,12 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: Request) {
+  return handleRetentionCron(request);
+}
+
+export async function POST(request: Request) {
+  return handleRetentionCron(request);
 }

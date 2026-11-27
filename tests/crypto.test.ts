@@ -1,13 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   generateOtpCode,
   generateSecureToken,
+  getSessionSecret,
   sha256Hex,
   signCustomerSessionId,
   verifySignedCustomerSession,
 } from "@/lib/security/crypto";
 
 describe("security & crypto helpers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("generates 6-digit numeric OTPs", () => {
     for (let i = 0; i < 20; i++) {
       const otp = generateOtpCode();
@@ -33,5 +38,27 @@ describe("security & crypto helpers", () => {
     expect(
       verifySignedCustomerSession(signCustomerSessionId("sess-123", Date.now() - 1000))
     ).toBeNull();
+  });
+
+  it("throws in production when CUSTOMER_SESSION_SECRET is missing or too short", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CUSTOMER_SESSION_SECRET", "");
+
+    expect(() => getSessionSecret()).toThrow(
+      /CUSTOMER_SESSION_SECRET must be configured in production/
+    );
+
+    vi.stubEnv("CUSTOMER_SESSION_SECRET", "short-secret");
+    expect(() => getSessionSecret()).toThrow(
+      /CUSTOMER_SESSION_SECRET must be configured in production/
+    );
+
+    vi.stubEnv(
+      "CUSTOMER_SESSION_SECRET",
+      "a-valid-32-plus-char-production-secret-key"
+    );
+    expect(getSessionSecret()).toBe(
+      "a-valid-32-plus-char-production-secret-key"
+    );
   });
 });
