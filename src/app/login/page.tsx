@@ -23,9 +23,25 @@ import type { z } from "zod";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+const emptySubscribe = () => () => {};
+
 export default function LoginPage() {
   const router = useRouter();
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const [serverError, setServerError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("password") || params.has("email")) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    }
+  }, []);
 
   const {
     register,
@@ -36,6 +52,7 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (values: LoginFormValues) => {
+    if (isSubmitting) return;
     setServerError(null);
     try {
       const res = await fetch("/api/auth/login", {
@@ -89,7 +106,12 @@ export default function LoginPage() {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form
+              method="post"
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+              className="space-y-4"
+            >
               {serverError ? (
                 <div
                   role="alert"
@@ -138,9 +160,9 @@ export default function LoginPage() {
               </div>
 
               <Button
-                type="submit"
+                type={isHydrated ? "submit" : "button"}
                 className="w-full"
-                disabled={isSubmitting}
+                disabled={!isHydrated || isSubmitting}
               >
                 {isSubmitting ? (
                   <>

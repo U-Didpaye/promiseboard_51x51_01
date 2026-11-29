@@ -3,8 +3,23 @@ import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin
 import { registerShopSchema } from "@/lib/validations/schemas";
 import { normalizePhone } from "@/lib/utils";
 import { generateSecureToken } from "@/lib/security/crypto";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+
+const GENERIC_REGISTRATION_ERROR =
+  "Unable to complete shop registration with these details. Please verify your inputs or sign in if you already have an account.";
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for") || "local";
+  const rate = checkRateLimit(`register-shop:${ip}`, 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many registration attempts. Please try again in ${rate.retryAfterSeconds}s.`,
+      },
+      { status: 429 }
+    );
+  }
+
   if (!isAdminClientConfigured()) {
     return NextResponse.json(
       {
@@ -31,10 +46,25 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  const normalizedEmail = data.email.toLowerCase();
   const admin = createAdminClient();
 
+  // Prevent duplicate shops/memberships without enumerating existing accounts
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("email", normalizedEmail)
+    .maybeSingle();
+
+  if (existingProfile) {
+    return NextResponse.json(
+      { error: GENERIC_REGISTRATION_ERROR },
+      { status: 400 }
+    );
+  }
+
   const { data: userData, error: userError } = await admin.auth.admin.createUser({
-    email: data.email.toLowerCase(),
+    email: normalizedEmail,
     password: data.password,
     email_confirm: true,
     user_metadata: {
@@ -44,7 +74,7 @@ export async function POST(request: Request) {
 
   if (userError || !userData.user) {
     return NextResponse.json(
-      { error: userError?.message || "Could not create owner account" },
+      { error: GENERIC_REGISTRATION_ERROR },
       { status: 400 }
     );
   }
@@ -56,7 +86,7 @@ export async function POST(request: Request) {
   const { error: profileError } = await admin.from("profiles").insert({
     id: userId,
     full_name: data.ownerName,
-    email: data.email.toLowerCase(),
+    email: normalizedEmail,
     phone: normalizedMobile,
   });
 
@@ -81,7 +111,7 @@ export async function POST(request: Request) {
       name: data.shopName,
       slug,
       contact_phone: normalizedShopPhone,
-      contact_email: data.email.toLowerCase(),
+      contact_email: normalizedEmail,
       address: data.shopAddress || null,
       currency: "INR",
     })
@@ -123,11 +153,16 @@ export async function POST(request: Request) {
     metadata: { shop_name: shop.name },
   });
 
+  const requiresEmailConfirmation = !userData.user.email_confirmed_at;
+
   return NextResponse.json(
     {
       ok: true,
       shopId: shop.id,
-      message: "Shop registered successfully. Please sign in.",
+      requiresEmailConfirmation,
+      message: requiresEmailConfirmation
+        ? "Shop registered. Please confirm your email before signing in."
+        : "Shop registered successfully. You can now sign in.",
     },
     { status: 201 }
   );
