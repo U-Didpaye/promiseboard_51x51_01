@@ -1,12 +1,12 @@
 import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
-import { sendEmailMessage, sendSmsMessage } from "@/lib/notifications/providers";
+import { sendEmailMessage } from "@/lib/notifications/providers";
 
 export interface DispatchNotificationInput {
   shopId: string;
   repairJobId?: string | null;
   recipientUserId?: string | null;
   recipientContact?: string | null;
-  channel: "in_app" | "sms" | "email";
+  channel: "in_app" | "email";
   eventType: string;
   title: string;
   body: string;
@@ -33,24 +33,6 @@ export async function dispatchNotification(input: DispatchNotificationInput) {
     });
 
     return { ok: !error, status: error ? ("failed" as const) : ("sent" as const) };
-  }
-
-  if (input.channel === "sms" && input.recipientContact) {
-    const result = await sendSmsMessage(input.recipientContact, input.body);
-    await admin.from("notifications").insert({
-      shop_id: input.shopId,
-      repair_job_id: input.repairJobId ?? null,
-      recipient_user_id: input.recipientUserId ?? null,
-      recipient_contact: input.recipientContact,
-      channel: "sms",
-      event_type: input.eventType,
-      title: input.title,
-      body: input.body,
-      status: result.status,
-      provider_ref: result.providerRef ?? null,
-      error_message: result.error ?? null,
-    });
-    return result;
   }
 
   if (input.channel === "email" && input.recipientContact) {

@@ -4,7 +4,7 @@ export function generateSecureToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
-export function generateOtpCode(): string {
+export function generateAccessPin(): string {
   return crypto.randomInt(100000, 1000000).toString();
 }
 

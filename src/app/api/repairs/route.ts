@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/auth/session";
 import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
 import { createRepairSchema } from "@/lib/validations/schemas";
-import { generateSecureToken, sha256Hex } from "@/lib/security/crypto";
+import { generateAccessPin, generateSecureToken, sha256Hex } from "@/lib/security/crypto";
 import { dispatchNotification } from "@/lib/notifications/service";
 import { normalizePhone } from "@/lib/utils";
 
@@ -189,12 +189,14 @@ export async function POST(request: Request) {
     message: `Logged ${data.deviceBrand} ${data.deviceModel} for inspection.`,
   });
 
-  // Generate unpredictable tracking token
+  // Generate unpredictable tracking token and 6-digit access PIN (stored hashed only)
   const rawToken = generateSecureToken(24);
+  const accessPin = generateAccessPin();
   await admin.from("tracking_tokens").insert({
     shop_id: ctx.shop.id,
     repair_job_id: job.id,
     token_hash: sha256Hex(rawToken),
+    access_pin_hash: sha256Hex(accessPin),
   });
 
   await admin.from("audit_logs").insert({
@@ -218,6 +220,7 @@ export async function POST(request: Request) {
       ok: true,
       job,
       trackingUrl: `${appUrl}/track/${rawToken}`,
+      accessPin,
       rawTrackingToken: rawToken,
     },
     { status: 201 }

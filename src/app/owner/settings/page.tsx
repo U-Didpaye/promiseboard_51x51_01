@@ -1,9 +1,6 @@
 import { requireStaffRole } from "@/lib/auth/session";
 import { SettingsForm } from "@/components/owner/settings-form";
-import {
-  isEmailProviderConfigured,
-  isSmsProviderConfigured,
-} from "@/lib/notifications/providers";
+import { isEmailProviderConfigured } from "@/lib/notifications/providers";
 
 export default async function OwnerSettingsPage() {
   const ctx = await requireStaffRole("owner");
@@ -20,7 +17,6 @@ export default async function OwnerSettingsPage() {
 
       <SettingsForm
         shop={ctx.shop}
-        smsConfigured={isSmsProviderConfigured()}
         emailConfigured={isEmailProviderConfigured()}
       />
     </div>

@@ -51,7 +51,7 @@ export default function HomePage() {
               <p className="max-w-xl text-base text-pb-light-green/85 sm:text-lg leading-relaxed">
                 PromiseBoard connects repair shop owners, technicians, and
                 customers in one structured workflow—from device intake and
-                versioned quotations to OTP-verified tracking and 15-day
+                versioned quotations to PIN-protected tracking and 15-day
                 post-closure privacy retention.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -111,7 +111,7 @@ export default function HomePage() {
                       </span>
                       <span className="inline-flex items-center gap-1 font-medium text-pb-lime">
                         <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                        OTP Verified
+                        Link + PIN Access
                       </span>
                     </div>
                   </div>
@@ -174,9 +174,9 @@ export default function HomePage() {
                 </div>
                 <h3 className="text-base font-semibold">Customer Portal</h3>
                 <p className="text-sm text-pb-muted leading-relaxed">
-                  Mobile-first tracking via unique secure link and OTP
-                  verification—no account required. Review and approve versioned
-                  quotations directly.
+                  Mobile-first tracking via unique secure link, registered
+                  mobile number, and 6-digit access PIN—no account required.
+                  Review and approve versioned quotations directly.
                 </p>
               </CardContent>
             </Card>

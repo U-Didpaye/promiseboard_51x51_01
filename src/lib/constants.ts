@@ -123,9 +123,8 @@ export const TRANSFER_STATUSES = [
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
 export const RETENTION_DAYS = 15;
-export const OTP_EXPIRY_MINUTES = 10;
-export const OTP_RESEND_COOLDOWN_SECONDS = 60;
-export const OTP_MAX_ATTEMPTS = 5;
+export const PIN_MAX_ATTEMPTS = 5;
+export const PIN_LOCKOUT_MINUTES = 15;
 export const CUSTOMER_SESSION_HOURS = 12;
 export const MAX_ATTACHMENT_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_ATTACHMENT_MIME_TYPES = [

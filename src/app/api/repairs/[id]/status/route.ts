@@ -108,13 +108,13 @@ export async function PATCH(
   });
 
   if (parsed.data.toStatus === "ready_for_collection") {
-    const customer = job.customers as { phone?: string } | null;
-    if (customer?.phone) {
+    const customer = job.customers as { email?: string | null } | null;
+    if (customer?.email) {
       await dispatchNotification({
         shopId: ctx.shop.id,
         repairJobId: job.id,
-        recipientContact: customer.phone,
-        channel: "sms",
+        recipientContact: customer.email,
+        channel: "email",
         eventType: "ready_for_collection",
         title: `Repair ${job.job_code} is ready for collection`,
         body: `Good news from ${ctx.shop.name}: your repair (${job.job_code}) is ready for collection.`,

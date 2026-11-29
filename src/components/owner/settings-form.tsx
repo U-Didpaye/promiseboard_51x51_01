@@ -20,11 +20,9 @@ import type { Shop } from "@/types/database";
 
 export function SettingsForm({
   shop,
-  smsConfigured,
   emailConfigured,
 }: {
   shop: Shop;
-  smsConfigured: boolean;
   emailConfigured: boolean;
 }) {
   const router = useRouter();
@@ -179,20 +177,9 @@ export function SettingsForm({
         <CardContent className="space-y-3 text-sm">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">SMS / OTP Provider (Twilio)</p>
-              <p className="text-xs text-pb-muted">
-                Required for live customer OTP SMS delivery.
-              </p>
-            </div>
-            <Badge variant={smsConfigured ? "success" : "warning"}>
-              {smsConfigured ? "Configured" : "Unconfigured"}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between border-t border-pb-border pt-3">
-            <div>
               <p className="font-medium">Email Provider (Resend)</p>
               <p className="text-xs text-pb-muted">
-                Optional for automated technician invitation emails.
+                Optional for automated technician invitation and status emails.
               </p>
             </div>
             <Badge variant={emailConfigured ? "success" : "warning"}>

@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RepairStatusBadge } from "@/components/shared/status-badge";
 import { RepairTimeline } from "@/components/repairs/repair-timeline";
-import { CustomerOtpGate } from "@/components/tracking/customer-otp-gate";
+import { CustomerPinGate } from "@/components/tracking/customer-pin-gate";
 import { CustomerEstimateDecision } from "@/components/tracking/customer-estimate-decision";
 import {
   DEVICE_CATEGORY_LABELS,
@@ -74,7 +74,7 @@ export default async function CustomerTrackingPage({
           </div>
         </header>
         <main className="flex flex-1 items-center justify-center px-4 py-10">
-          <CustomerOtpGate
+          <CustomerPinGate
             token={token}
             shopName={shop.name}
             shopPhone={shop.contact_phone}

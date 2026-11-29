@@ -68,7 +68,7 @@ export async function POST(
 
   const { data: job } = await admin
     .from("repair_jobs")
-    .select("*, customers(phone, full_name)")
+    .select("id, status, job_code, assigned_technician_id, customers(email, full_name)")
     .eq("id", estimate.repair_job_id)
     .single();
 
@@ -90,16 +90,16 @@ export async function POST(
       message: "Please review and approve or reject the quotation on your tracking page.",
     });
 
-    const customer = job.customers as { phone?: string } | null;
-    if (customer?.phone) {
+    const customer = job.customers as unknown as { email?: string | null } | null;
+    if (customer?.email) {
       await dispatchNotification({
         shopId: ctx.shop.id,
         repairJobId: job.id,
-        recipientContact: customer.phone,
-        channel: "sms",
+        recipientContact: customer.email,
+        channel: "email",
         eventType: "quotation_published",
         title: `Quotation v${estimate.version_number} ready for ${job.job_code}`,
-        body: `${ctx.shop.name}: Quotation v${estimate.version_number} (${formatINRFromPaise(estimate.total_paise)}) is ready for your approval on PromiseBoard.`,
+        body: `${ctx.shop.name}: Quotation v${estimate.version_number} (${formatINRFromPaise(estimate.total_paise)}) is ready for your review on PromiseBoard.`,
       });
     }
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createEstimateSchema,
   createRepairSchema,
-  otpVerifySchema,
+  customerAccessVerifySchema,
   registerShopSchema,
   transferRequestSchema,
 } from "@/lib/validations/schemas";
@@ -43,7 +43,7 @@ describe("Zod validation schemas", () => {
     expect(res.success).toBe(true);
   });
 
-  it("validates estimate items and OTP format", () => {
+  it("validates estimate items and customer access PIN format", () => {
     const est = createEstimateSchema.safeParse({
       diagnosisNotes: "Faulty battery cell",
       suggestedWork: "Replace 52Wh battery",
@@ -59,10 +59,10 @@ describe("Zod validation schemas", () => {
     expect(est.success).toBe(true);
 
     expect(
-      otpVerifySchema.safeParse({ phone: "9876543210", otp: "123456" }).success
+      customerAccessVerifySchema.safeParse({ phone: "9876543210", pin: "123456" }).success
     ).toBe(true);
     expect(
-      otpVerifySchema.safeParse({ phone: "9876543210", otp: "12ab" }).success
+      customerAccessVerifySchema.safeParse({ phone: "9876543210", pin: "12ab" }).success
     ).toBe(false);
 
     expect(

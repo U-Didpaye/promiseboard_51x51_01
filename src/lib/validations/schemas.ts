@@ -83,13 +83,9 @@ export const transferRequestSchema = z.object({
   reason: z.string().trim().min(5, "Provide a clear reason for transfer").max(500),
 });
 
-export const otpSendSchema = z.object({
+export const customerAccessVerifySchema = z.object({
   phone: z.string().trim().min(8, "Enter your registered mobile number").max(20),
-});
-
-export const otpVerifySchema = z.object({
-  phone: z.string().trim().min(8).max(20),
-  otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit verification code"),
+  pin: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit access PIN"),
 });
 
 export const customerEstimateDecisionSchema = z.object({

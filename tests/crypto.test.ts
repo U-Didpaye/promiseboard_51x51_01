@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  generateOtpCode,
+  generateAccessPin,
   generateSecureToken,
   getSessionSecret,
   sha256Hex,
@@ -13,10 +13,10 @@ describe("security & crypto helpers", () => {
     vi.unstubAllEnvs();
   });
 
-  it("generates 6-digit numeric OTPs", () => {
+  it("generates 6-digit numeric access PINs", () => {
     for (let i = 0; i < 20; i++) {
-      const otp = generateOtpCode();
-      expect(otp).toMatch(/^\d{6}$/);
+      const pin = generateAccessPin();
+      expect(pin).toMatch(/^\d{6}$/);
     }
   });
 

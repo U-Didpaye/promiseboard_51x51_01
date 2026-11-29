@@ -40,6 +40,7 @@ export function NewRepairForm({
     jobId: string;
     jobCode: string;
     trackingUrl: string;
+    accessPin: string;
     customerPhone: string;
   } | null>(null);
 
@@ -66,8 +67,9 @@ export function NewRepairForm({
         error?: string;
         job?: { id: string; job_code: string };
         trackingUrl?: string;
+        accessPin?: string;
       };
-      if (!res.ok || !data.job || !data.trackingUrl) {
+      if (!res.ok || !data.job || !data.trackingUrl || !data.accessPin) {
         toast.error(data.error || "Failed to register repair");
         return;
       }
@@ -76,6 +78,7 @@ export function NewRepairForm({
         jobId: data.job.id,
         jobCode: data.job.job_code,
         trackingUrl: data.trackingUrl,
+        accessPin: data.accessPin,
         customerPhone: values.customerPhone,
       });
     } catch {
@@ -86,8 +89,10 @@ export function NewRepairForm({
   if (createdResult) {
     const digits = createdResult.customerPhone.replace(/\D/g, "");
     const waPhone = digits.length === 10 ? `91${digits}` : digits;
-    const waText = `Hello from ${shopName}. Your repair ticket ${createdResult.jobCode} has been logged. Track live updates here: ${createdResult.trackingUrl}`;
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`;
+    const waLinkText = `Hello from ${shopName}. Your repair ticket ${createdResult.jobCode} has been logged. Track live updates here: ${createdResult.trackingUrl}`;
+    const waPinText = `Hello from ${shopName}. Your 6-digit PromiseBoard access PIN for ${createdResult.jobCode} is: ${createdResult.accessPin}`;
+    const waLinkUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(waLinkText)}`;
+    const waPinUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(waPinText)}`;
 
     return (
       <Card className="border-pb-primary/40">
@@ -99,15 +104,28 @@ export function NewRepairForm({
             </CardTitle>
           </div>
           <CardDescription>
-            Share this unique, OTP-protected tracking link with the customer.
+            Shown once — share the tracking link and 6-digit access PIN
+            separately with the customer.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="rounded-lg border border-pb-border bg-pb-bg p-3.5 font-mono text-xs break-all text-pb-text">
-            {createdResult.trackingUrl}
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-pb-muted">Tracking Link</p>
+            <div className="rounded-lg border border-pb-border bg-pb-bg p-3.5 font-mono text-xs break-all text-pb-text">
+              {createdResult.trackingUrl}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-pb-muted">
+              6-Digit Access PIN (shown once)
+            </p>
+            <div className="inline-flex items-center rounded-lg border border-pb-primary/30 bg-pb-light-green/50 px-4 py-2 font-mono text-xl font-semibold tracking-[0.25em] text-pb-dark">
+              {createdResult.accessPin}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
             <Button
               variant="outline"
               onClick={async () => {
@@ -116,13 +134,31 @@ export function NewRepairForm({
               }}
             >
               <Copy className="h-4 w-4" />
-              Copy Tracking Link
+              Copy Link
             </Button>
 
-            <a href={waUrl} target="_blank" rel="noopener noreferrer">
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await navigator.clipboard.writeText(createdResult.accessPin);
+                toast.success("Access PIN copied");
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              Copy PIN
+            </Button>
+
+            <a href={waLinkUrl} target="_blank" rel="noopener noreferrer">
               <Button variant="secondary">
                 <MessageCircle className="h-4 w-4" />
-                Share via WhatsApp
+                WhatsApp Link
+              </Button>
+            </a>
+
+            <a href={waPinUrl} target="_blank" rel="noopener noreferrer">
+              <Button variant="secondary">
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp PIN
               </Button>
             </a>
 

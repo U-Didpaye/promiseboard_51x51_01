@@ -22,7 +22,7 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
   - Estimate proposals and technician-to-technician transfer requests (assignment never changes until accepted by recipient or overridden by Owner).
 - **Mobile-First Customer Tracking (`/track/[token]`)**:
   - No customer account required.
-  - Protected by server-side **OTP verification** against the registered mobile number (hashed OTPs, attempt limits, resend cooldown, rate limiting, HMAC-signed HttpOnly session cookies).
+  - Protected by unique tracking link + registered mobile number + **6-digit random access PIN** (hashed with SHA-256, constant-time comparison, rate limiting, failed-attempt lockout, and HMAC-signed HttpOnly session cookies).
   - Chronological customer-visible timeline and versioned quotation approval/rejection/clarification.
 - **15-Day Post-Closure Retention & Cleanup (`/api/cron/retention`)**:
   - Countdown begins **only** when a repair reaches `Delivered` or `Cancelled`.
@@ -61,14 +61,15 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
    - `CUSTOMER_SESSION_SECRET` — Random 32+ char secret for signing customer OTP session cookies
    - `CRON_SECRET` — Secret protecting `POST /api/cron/retention`
 
-   Optional external delivery providers (marked as **Unconfigured** in UI until set):
-   - `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
+   Optional external delivery provider (marked as **Unconfigured** in UI until set):
    - `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`
 
 3. **Run Database Migrations**:
    Execute the SQL files in order in your Supabase SQL Editor or via Supabase CLI:
    - `supabase/migrations/0001_initial_schema.sql`
    - `supabase/migrations/0002_rls_and_storage.sql`
+   - `supabase/migrations/0003_harden_repair_jobs_rls.sql`
+   - `supabase/migrations/0004_customer_access_pin.sql`
 
 4. **Optional Demo Seed Data**:
    After registering your first shop via `/register-shop`, you may run `supabase/seed_demo.sql` in the Supabase SQL Editor to populate clearly marked demo repairs (`is_demo = true`).
@@ -93,4 +94,5 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
 ## Retention & Provider Limitations
 
 - **Database Backups**: Automated Supabase point-in-time/daily backups retain historical snapshots according to your Supabase plan's backup window.
-- **SMS / Email Delivery**: When `SMS_PROVIDER` or `EMAIL_PROVIDER` is not configured, PromiseBoard records delivery attempts as `unconfigured` and never fakes successful delivery.
+- **Email Delivery**: When `EMAIL_PROVIDER` is not configured, PromiseBoard records email delivery attempts as `unconfigured` and never fakes successful delivery.
+- **Customer Access PIN**: Access uses a unique tracking link + registered mobile number + 6-digit access PIN shared separately by the shop (it does not claim automated SMS phone ownership verification).
