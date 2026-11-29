@@ -50,11 +50,18 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
 
   // Prevent duplicate shops/memberships without enumerating existing accounts
-  const { data: existingProfile } = await admin
+  const { data: existingProfile, error: existingProfileError } = await admin
     .from("profiles")
     .select("id")
     .eq("email", normalizedEmail)
     .maybeSingle();
+
+  if (existingProfileError) {
+    return NextResponse.json(
+      { error: "Database unavailable while checking registration eligibility." },
+      { status: 500 }
+    );
+  }
 
   if (existingProfile) {
     return NextResponse.json(

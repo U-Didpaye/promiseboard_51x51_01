@@ -65,7 +65,7 @@ describe("POST /api/auth/register-shop security & rollback", () => {
             return {
               select: () => ({
                 eq: () => ({
-                  maybeSingle: async () => ({ data: null }),
+                  maybeSingle: async () => ({ data: null, error: null }),
                 }),
               }),
               insert: async () => ({ error: null }),
@@ -116,7 +116,10 @@ describe("POST /api/auth/register-shop security & rollback", () => {
         from: () => ({
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({ data: { id: "existing-user" } }),
+              maybeSingle: async () => ({
+                data: { id: "existing-user" },
+                error: null,
+              }),
             }),
           }),
         }),
@@ -167,7 +170,7 @@ describe("POST /api/auth/register-shop security & rollback", () => {
             return {
               select: () => ({
                 eq: () => ({
-                  maybeSingle: async () => ({ data: null }),
+                  maybeSingle: async () => ({ data: null, error: null }),
                 }),
               }),
               insert: async () => ({ error: null }),
@@ -210,6 +213,52 @@ describe("POST /api/auth/register-shop security & rollback", () => {
     const res = await POST(req);
     expect(res.status).toBe(500);
     expect(deleteUserMock).toHaveBeenCalledWith("user-rollback");
+  });
+
+  it("fails before creating an Auth user when profiles permission check errors", async () => {
+    const createUserMock = vi.fn();
+
+    vi.doMock("@/lib/supabase/admin", () => ({
+      isAdminClientConfigured: () => true,
+      createAdminClient: () => ({
+        auth: {
+          admin: {
+            createUser: createUserMock,
+          },
+        },
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: null,
+                error: { code: "42501", message: "permission denied for table profiles" },
+              }),
+            }),
+          }),
+        }),
+      }),
+    }));
+
+    const { POST } = await import("@/app/api/auth/register-shop/route");
+    const req = new Request("http://localhost:3000/api/auth/register-shop", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.0.0.4",
+      },
+      body: JSON.stringify({
+        shopName: "Permission Check Shop",
+        shopPhone: "9876543210",
+        ownerName: "Test Owner",
+        email: "perm-check@example.com",
+        mobileNumber: "9876543210",
+        password: syntheticPassword,
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(500);
+    expect(createUserMock).not.toHaveBeenCalled();
   });
 
   it("enforces rate limiting on repeated registration attempts", async () => {
