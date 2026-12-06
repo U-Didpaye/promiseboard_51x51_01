@@ -6,6 +6,7 @@ import {
   MAX_ATTACHMENT_SIZE_BYTES,
 } from "@/lib/constants";
 import { generateSecureToken } from "@/lib/security/crypto";
+import { isRepairMutable } from "@/lib/domain/repair-rules";
 
 export async function POST(
   request: Request,
@@ -21,7 +22,7 @@ export async function POST(
 
   const { data: job } = await admin
     .from("repair_jobs")
-    .select("id, shop_id, assigned_technician_id")
+    .select("id, shop_id, assigned_technician_id, status, is_anonymized")
     .eq("id", id)
     .eq("shop_id", ctx.shop.id)
     .single();
@@ -37,6 +38,13 @@ export async function POST(
     return NextResponse.json(
       { error: "You are not assigned to this repair job." },
       { status: 403 }
+    );
+  }
+
+  if (!isRepairMutable(job)) {
+    return NextResponse.json(
+      { error: "Cannot upload attachments to a closed or anonymized repair." },
+      { status: 400 }
     );
   }
 

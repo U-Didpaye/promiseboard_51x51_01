@@ -155,6 +155,36 @@ export async function POST(request: Request) {
     );
   }
 
+  // Generate unpredictable tracking token and 6-digit access PIN BEFORE side-effect notifications
+  const rawToken = generateSecureToken(24);
+  const accessPin = generateAccessPin();
+  const { error: tokenError } = await admin.from("tracking_tokens").insert({
+    shop_id: ctx.shop.id,
+    repair_job_id: job.id,
+    token_hash: sha256Hex(rawToken),
+    access_pin_hash: sha256Hex(accessPin),
+  });
+
+  if (tokenError) {
+    const { error: jobRollbackErr } = await admin
+      .from("repair_jobs")
+      .delete()
+      .eq("id", job.id);
+    const { error: devRollbackErr } = jobRollbackErr
+      ? { error: null }
+      : await admin.from("devices").delete().eq("id", device.id);
+
+    return NextResponse.json(
+      {
+        error:
+          jobRollbackErr || devRollbackErr
+            ? "Failed to generate tracking credentials and roll back intake record."
+            : "Failed to generate customer tracking credentials.",
+      },
+      { status: 500 }
+    );
+  }
+
   if (assignedTechId) {
     await admin.from("job_assignments").insert({
       shop_id: ctx.shop.id,
@@ -187,16 +217,6 @@ export async function POST(request: Request) {
     visibility: "customer",
     title: "Device received at service desk",
     message: `Logged ${data.deviceBrand} ${data.deviceModel} for inspection.`,
-  });
-
-  // Generate unpredictable tracking token and 6-digit access PIN (stored hashed only)
-  const rawToken = generateSecureToken(24);
-  const accessPin = generateAccessPin();
-  await admin.from("tracking_tokens").insert({
-    shop_id: ctx.shop.id,
-    repair_job_id: job.id,
-    token_hash: sha256Hex(rawToken),
-    access_pin_hash: sha256Hex(accessPin),
   });
 
   await admin.from("audit_logs").insert({

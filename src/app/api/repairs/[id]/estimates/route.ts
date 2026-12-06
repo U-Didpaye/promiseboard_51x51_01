@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createEstimateSchema } from "@/lib/validations/schemas";
-import { computeEstimateTotals } from "@/lib/domain/repair-rules";
+import { computeEstimateTotals, isRepairMutable } from "@/lib/domain/repair-rules";
 import { dispatchNotification } from "@/lib/notifications/service";
 
 export async function POST(
@@ -49,6 +49,13 @@ export async function POST(
     return NextResponse.json(
       { error: "You are not assigned to this repair job." },
       { status: 403 }
+    );
+  }
+
+  if (!isRepairMutable(job)) {
+    return NextResponse.json(
+      { error: "Cannot create an estimate for a closed or anonymized repair." },
+      { status: 400 }
     );
   }
 

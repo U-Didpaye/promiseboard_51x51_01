@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { loginSchema } from "@/lib/validations/schemas";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for") || "local";
+  const ip = getClientIp(request);
   const rate = checkRateLimit(`login:${ip}`, 15, 15 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addRepairNoteSchema } from "@/lib/validations/schemas";
+import { isRepairMutable } from "@/lib/domain/repair-rules";
 
 export async function POST(
   request: Request,
@@ -31,7 +32,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: job } = await admin
     .from("repair_jobs")
-    .select("id, shop_id, assigned_technician_id")
+    .select("id, shop_id, assigned_technician_id, status, is_anonymized")
     .eq("id", id)
     .eq("shop_id", ctx.shop.id)
     .single();
@@ -47,6 +48,13 @@ export async function POST(
     return NextResponse.json(
       { error: "You are not assigned to this repair job." },
       { status: 403 }
+    );
+  }
+
+  if (!isRepairMutable(job)) {
+    return NextResponse.json(
+      { error: "Cannot add notes to a closed or anonymized repair." },
+      { status: 400 }
     );
   }
 

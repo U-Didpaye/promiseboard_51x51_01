@@ -58,8 +58,8 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
    - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon/publishable key
    - `SUPABASE_SERVICE_ROLE_KEY` — Server-side only (never expose to client)
-   - `CUSTOMER_SESSION_SECRET` — Random 32+ char secret for signing customer OTP session cookies
-   - `CRON_SECRET` — Secret protecting `POST /api/cron/retention`
+   - `CUSTOMER_SESSION_SECRET` — Random 32+ char secret for signing customer verification session cookies
+   - `CRON_SECRET` — Secret protecting `GET` / `POST /api/cron/retention`
 
    Optional external delivery provider (marked as **Unconfigured** in UI until set):
    - `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`
@@ -70,6 +70,7 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
    - `supabase/migrations/0002_rls_and_storage.sql`
    - `supabase/migrations/0003_harden_repair_jobs_rls.sql`
    - `supabase/migrations/0004_customer_access_pin.sql`
+   - `supabase/migrations/0005_grant_schema_privileges.sql`
 
 4. **Optional Demo Seed Data**:
    After registering your first shop via `/register-shop`, you may run `supabase/seed_demo.sql` in the Supabase SQL Editor to populate clearly marked demo repairs (`is_demo = true`).
@@ -96,3 +97,4 @@ PromiseBoard is a multi-tenant-capable repair-management platform for **laptop**
 - **Database Backups**: Automated Supabase point-in-time/daily backups retain historical snapshots according to your Supabase plan's backup window.
 - **Email Delivery**: When `EMAIL_PROVIDER` is not configured, PromiseBoard records email delivery attempts as `unconfigured` and never fakes successful delivery.
 - **Customer Access PIN**: Access uses a unique tracking link + registered mobile number + 6-digit access PIN shared separately by the shop (it does not claim automated SMS phone ownership verification).
+- **Rate Limiting Scope**: The HTTP endpoint rate limiter (`src/lib/security/rate-limit.ts`) uses process-local memory and is not shared globally across distributed Vercel serverless instances or cold starts. Customer PIN brute-force protection is additionally enforced in PostgreSQL via `tracking_tokens.pin_failed_attempts` and `pin_locked_until`. For distributed multi-region IP rate limiting in production, pair with a shared store such as Upstash Redis.

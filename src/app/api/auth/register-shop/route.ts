@@ -3,13 +3,13 @@ import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin
 import { registerShopSchema } from "@/lib/validations/schemas";
 import { normalizePhone } from "@/lib/utils";
 import { generateSecureToken } from "@/lib/security/crypto";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 
 const GENERIC_REGISTRATION_ERROR =
   "Unable to complete shop registration with these details. Please verify your inputs or sign in if you already have an account.";
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for") || "local";
+  const ip = getClientIp(request);
   const rate = checkRateLimit(`register-shop:${ip}`, 5, 15 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(

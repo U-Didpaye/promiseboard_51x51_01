@@ -47,6 +47,16 @@ export function isTerminalStatus(status: RepairStatus): boolean {
   return TERMINAL_REPAIR_STATUSES.includes(status);
 }
 
+export function isRepairMutable(job: {
+  status: string;
+  is_anonymized?: boolean | null;
+}): boolean {
+  return (
+    !TERMINAL_REPAIR_STATUSES.includes(job.status as RepairStatus) &&
+    !job.is_anonymized
+  );
+}
+
 export function isSpecializationCompatible(
   specialization: Specialization,
   deviceCategory: DeviceCategory

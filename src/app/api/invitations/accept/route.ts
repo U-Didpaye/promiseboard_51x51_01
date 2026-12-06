@@ -2,9 +2,21 @@ import { NextResponse } from "next/server";
 import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
 import { acceptInvitationSchema } from "@/lib/validations/schemas";
 import { sha256Hex } from "@/lib/security/crypto";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { normalizePhone } from "@/lib/utils";
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`invite-accept:${ip}`, 10, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many invitation attempts. Please wait ${rate.retryAfterSeconds}s and try again.`,
+      },
+      { status: 429 }
+    );
+  }
+
   if (!isAdminClientConfigured()) {
     return NextResponse.json(
       { error: "Supabase service credentials are not configured." },
@@ -52,10 +64,47 @@ export async function POST(request: Request) {
 
   if (new Date(invite.expires_at).getTime() <= Date.now()) {
     return NextResponse.json(
-      { error: "This invitation link has expired. Ask your shop owner for a new invite." },
+      {
+        error:
+          "This invitation link has expired. Ask your shop owner for a new invite.",
+      },
       { status: 410 }
     );
   }
+
+  // Atomically claim the invitation before creating the Auth user to prevent concurrent races
+  const claimTimestamp = new Date().toISOString();
+  const { data: claimed, error: claimError } = await admin
+    .from("technician_invitations")
+    .update({ accepted_at: claimTimestamp })
+    .eq("id", invite.id)
+    .is("accepted_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (claimError || !claimed) {
+    return NextResponse.json(
+      { error: "This invitation has already been used." },
+      { status: 410 }
+    );
+  }
+
+  const releaseClaim = async () => {
+    await admin
+      .from("technician_invitations")
+      .update({ accepted_at: null, accepted_user_id: null })
+      .eq("id", invite.id);
+  };
+
+  const rollbackAuthAndClaim = async (userId: string): Promise<boolean> => {
+    const { error: deleteErr } = await admin.auth.admin.deleteUser(userId);
+    if (deleteErr) {
+      // Preserve the invitation claim so a retry cannot collide with the orphaned Auth user
+      return false;
+    }
+    await releaseClaim();
+    return true;
+  };
 
   const { data: userData, error: userError } = await admin.auth.admin.createUser({
     email: invite.email.toLowerCase(),
@@ -67,6 +116,7 @@ export async function POST(request: Request) {
   });
 
   if (userError || !userData.user) {
+    await releaseClaim();
     return NextResponse.json(
       { error: userError?.message || "Failed to create technician account" },
       { status: 400 }
@@ -86,9 +136,13 @@ export async function POST(request: Request) {
   });
 
   if (profileError) {
-    await admin.auth.admin.deleteUser(userId);
+    const rolledBack = await rollbackAuthAndClaim(userId);
     return NextResponse.json(
-      { error: "Failed to initialize technician profile" },
+      {
+        error: rolledBack
+          ? "Failed to initialize technician profile"
+          : "Failed to initialize technician account cleanly. Ask your shop owner for a new invitation.",
+      },
       { status: 500 }
     );
   }
@@ -102,19 +156,20 @@ export async function POST(request: Request) {
   });
 
   if (memberError) {
-    await admin.auth.admin.deleteUser(userId);
+    const rolledBack = await rollbackAuthAndClaim(userId);
     return NextResponse.json(
-      { error: "Failed to assign technician membership" },
+      {
+        error: rolledBack
+          ? "Failed to assign technician membership"
+          : "Failed to finalize technician membership cleanly. Ask your shop owner for a new invitation.",
+      },
       { status: 500 }
     );
   }
 
   await admin
     .from("technician_invitations")
-    .update({
-      accepted_at: new Date().toISOString(),
-      accepted_user_id: userId,
-    })
+    .update({ accepted_user_id: userId })
     .eq("id", invite.id);
 
   await admin.from("audit_logs").insert({

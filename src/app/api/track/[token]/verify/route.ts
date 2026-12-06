@@ -14,7 +14,7 @@ import {
   sha256Hex,
   signCustomerSessionId,
 } from "@/lib/security/crypto";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { CUSTOMER_SESSION_HOURS } from "@/lib/constants";
 import { normalizePhone } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ export async function POST(
   context: { params: Promise<{ token: string }> }
 ) {
   const { token } = await context.params;
-  const ip = request.headers.get("x-forwarded-for") || "local";
+  const ip = getClientIp(request);
 
   const rate = checkRateLimit(`pin-verify:${ip}:${token}`, 10, 15 * 60 * 1000);
   if (!rate.allowed) {

@@ -9,11 +9,12 @@ export interface RetentionCleanupSummary {
 }
 
 /**
- * Idempotent, retryable 15-day post-closure retention cleanup.
+ * Idempotent, retry-safe 15-day post-closure retention cleanup.
  * - Never touches active repairs (only `delivered` or `cancelled`).
  * - Notifies owners 3 days before expiry.
- * - Revokes tracking tokens & verification sessions, removes Storage attachments,
- *   and anonymizes customer-identifiable records once `retention_expires_at <= now()`.
+ * - Deletes Storage attachments BEFORE marking attachments deleted or jobs anonymized,
+ *   and checks `{ error }` on every PII-redaction update before marking a repair
+ *   anonymized or incrementing `purgedJobsCount`.
  */
 export async function runRetentionCleanup(): Promise<RetentionCleanupSummary> {
   if (!isAdminClientConfigured()) {
@@ -82,78 +83,187 @@ export async function runRetentionCleanup(): Promise<RetentionCleanupSummary> {
 
   for (const job of expiredJobs ?? []) {
     try {
-      // Revoke tracking tokens
-      await admin
-        .from("tracking_tokens")
-        .update({ is_revoked: true, revoked_at: nowIso })
-        .eq("repair_job_id", job.id)
-        .eq("is_revoked", false);
-
-      // Revoke customer verification sessions and clear OTP hashes
-      await admin
-        .from("customer_verification_sessions")
-        .update({
-          revoked_at: nowIso,
-          otp_hash: null,
-          phone: "REDACTED",
-        })
-        .eq("repair_job_id", job.id);
-
-      // Remove associated attachments from Supabase Storage
-      const { data: attachments } = await admin
+      // Step A: Delete associated attachments from Supabase Storage first.
+      const { data: attachments, error: attFetchErr } = await admin
         .from("attachments")
         .select("id, storage_bucket, storage_path")
         .eq("repair_job_id", job.id)
         .eq("is_deleted", false);
 
-      if (attachments && attachments.length > 0) {
-        const paths = attachments.map((a) => a.storage_path);
-        const { error: storageErr } = await admin.storage
-          .from("repair-attachments")
-          .remove(paths);
-
-        if (storageErr) {
-          summary.errors.push(
-            `Storage cleanup failed for ${job.job_code}: ${storageErr.message}`
-          );
-        } else {
-          summary.deletedStorageFilesCount += paths.length;
-        }
-
-        await admin
-          .from("attachments")
-          .update({ is_deleted: true, deleted_at: nowIso })
-          .in(
-            "id",
-            attachments.map((a) => a.id)
-          );
+      if (attFetchErr) {
+        summary.errors.push(
+          `Attachment lookup failed for ${job.job_code}: ${attFetchErr.message}`
+        );
+        continue;
       }
 
-      // Redact device serial/IMEI
-      await admin
+      if (attachments && attachments.length > 0) {
+        const byBucket = new Map<string, Array<{ id: string; path: string }>>();
+        for (const att of attachments) {
+          const bucket = att.storage_bucket || "repair-attachments";
+          const list = byBucket.get(bucket) ?? [];
+          list.push({ id: att.id, path: att.storage_path });
+          byBucket.set(bucket, list);
+        }
+
+        let attachmentStepFailed = false;
+        for (const [bucket, items] of byBucket.entries()) {
+          const paths = items.map((i) => i.path);
+          const { error: storageErr } = await admin.storage
+            .from(bucket)
+            .remove(paths);
+
+          if (storageErr) {
+            summary.errors.push(
+              `Storage cleanup failed for ${job.job_code}: ${storageErr.message}`
+            );
+            attachmentStepFailed = true;
+            break;
+          }
+
+          summary.deletedStorageFilesCount += paths.length;
+          const { error: attUpdateErr } = await admin
+            .from("attachments")
+            .update({ is_deleted: true, deleted_at: nowIso })
+            .in(
+              "id",
+              items.map((i) => i.id)
+            );
+
+          if (attUpdateErr) {
+            summary.errors.push(
+              `Attachment metadata cleanup failed for ${job.job_code}: ${attUpdateErr.message}`
+            );
+            attachmentStepFailed = true;
+            break;
+          }
+        }
+
+        if (attachmentStepFailed) {
+          continue;
+        }
+      }
+
+      // Step B: Revoke tracking tokens & clear PIN hashes
+      const { error: tokenErr } = await admin
+        .from("tracking_tokens")
+        .update({
+          is_revoked: true,
+          revoked_at: nowIso,
+          access_pin_hash: null,
+          pin_failed_attempts: 0,
+          pin_locked_until: null,
+        })
+        .eq("repair_job_id", job.id);
+
+      if (tokenErr) {
+        summary.errors.push(
+          `Tracking token cleanup failed for ${job.job_code}: ${tokenErr.message}`
+        );
+        continue;
+      }
+
+      // Step C: Revoke customer verification sessions & clear hashes/phone
+      const { error: sessionErr } = await admin
+        .from("customer_verification_sessions")
+        .update({
+          revoked_at: nowIso,
+          otp_hash: null,
+          session_token_hash: null,
+          phone: "REDACTED",
+        })
+        .eq("repair_job_id", job.id);
+
+      if (sessionErr) {
+        summary.errors.push(
+          `Verification session cleanup failed for ${job.job_code}: ${sessionErr.message}`
+        );
+        continue;
+      }
+
+      // Step D: Redact customer-identifiable notes & contact fields across related tables
+      const { error: estRespErr } = await admin
+        .from("estimate_responses")
+        .update({ customer_note: null })
+        .eq("repair_job_id", job.id);
+
+      if (estRespErr) {
+        summary.errors.push(
+          `Estimate response redaction failed for ${job.job_code}: ${estRespErr.message}`
+        );
+        continue;
+      }
+
+      const { error: notifContactErr } = await admin
+        .from("notifications")
+        .update({ recipient_contact: null })
+        .eq("repair_job_id", job.id);
+
+      if (notifContactErr) {
+        summary.errors.push(
+          `Notification contact redaction failed for ${job.job_code}: ${notifContactErr.message}`
+        );
+        continue;
+      }
+
+      const { error: notifEmailErr } = await admin
+        .from("notifications")
+        .update({
+          title: "[Redacted after 15-day retention]",
+          body: "[Redacted after 15-day retention]",
+        })
+        .eq("repair_job_id", job.id)
+        .eq("channel", "email");
+
+      if (notifEmailErr) {
+        summary.errors.push(
+          `Email notification redaction failed for ${job.job_code}: ${notifEmailErr.message}`
+        );
+        continue;
+      }
+
+      const { error: updatesRedactionErr } = await admin
+        .from("repair_updates")
+        .update({ message: "[Redacted after 15-day retention]" })
+        .eq("repair_job_id", job.id)
+        .eq("actor_role", "customer");
+
+      if (updatesRedactionErr) {
+        summary.errors.push(
+          `Customer update redaction failed for ${job.job_code}: ${updatesRedactionErr.message}`
+        );
+        continue;
+      }
+
+      const { error: deviceErr } = await admin
         .from("devices")
-        .update({ serial_or_imei: null })
+        .update({ serial_or_imei: null, condition_notes: null })
         .eq("id", job.device_id);
 
-      // Mark repair job anonymized
-      await admin
-        .from("repair_jobs")
-        .update({
-          is_anonymized: true,
-          reported_problem: "[Redacted after 15-day retention]",
-          collection_instructions: null,
-        })
-        .eq("id", job.id);
+      if (deviceErr) {
+        summary.errors.push(
+          `Device redaction failed for ${job.job_code}: ${deviceErr.message}`
+        );
+        continue;
+      }
 
-      // Anonymize customer if no other non-anonymized jobs remain
-      const { count: remainingJobs } = await admin
+      // Step E: Anonymize customer if no other non-anonymized jobs remain (excluding this job)
+      const { count: remainingJobs, error: remErr } = await admin
         .from("repair_jobs")
         .select("id", { count: "exact", head: true })
         .eq("customer_id", job.customer_id)
-        .eq("is_anonymized", false);
+        .eq("is_anonymized", false)
+        .neq("id", job.id);
+
+      if (remErr) {
+        summary.errors.push(
+          `Customer job check failed for ${job.job_code}: ${remErr.message}`
+        );
+        continue;
+      }
 
       if ((remainingJobs ?? 0) === 0) {
-        await admin
+        const { error: custErr } = await admin
           .from("customers")
           .update({
             full_name: "Redacted Customer",
@@ -163,8 +273,34 @@ export async function runRetentionCleanup(): Promise<RetentionCleanupSummary> {
             anonymized_at: nowIso,
           })
           .eq("id", job.customer_id);
+
+        if (custErr) {
+          summary.errors.push(
+            `Customer redaction failed for ${job.job_code}: ${custErr.message}`
+          );
+          continue;
+        }
       }
 
+      // Step F: Mark repair job anonymized only after all child redactions succeed
+      const { error: jobUpdateErr } = await admin
+        .from("repair_jobs")
+        .update({
+          is_anonymized: true,
+          reported_problem: "[Redacted after 15-day retention]",
+          diagnosis_summary: null,
+          collection_instructions: null,
+        })
+        .eq("id", job.id);
+
+      if (jobUpdateErr) {
+        summary.errors.push(
+          `Repair job anonymization failed for ${job.job_code}: ${jobUpdateErr.message}`
+        );
+        continue;
+      }
+
+      // Preserve non-identifying operational audit record
       await admin.from("audit_logs").insert({
         shop_id: job.shop_id,
         repair_job_id: job.id,

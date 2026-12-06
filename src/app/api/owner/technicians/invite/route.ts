@@ -89,10 +89,16 @@ export async function POST(request: Request) {
     },
   });
 
+  const { token_hash: omittedTokenHash, ...safeInvite } = invite as Record<
+    string,
+    unknown
+  >;
+  void omittedTokenHash;
+
   return NextResponse.json(
     {
       ok: true,
-      invitation: invite,
+      invitation: safeInvite,
       inviteUrl,
       emailStatus: emailResult.status,
     },
