@@ -125,6 +125,7 @@ export function WorkspaceShell({
             pathname === item.href ||
             (item.href !== "/owner/dashboard" &&
               item.href !== "/technician/dashboard" &&
+              !(item.href === "/owner/repairs" && pathname === "/owner/repairs/new") &&
               pathname.startsWith(`${item.href}/`));
 
           return (

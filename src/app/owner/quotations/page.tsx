@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { requireStaffRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -46,7 +46,7 @@ export default async function OwnerQuotationsPage() {
           description="Technicians or owners can propose estimates from any repair ticket."
         />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -87,10 +87,11 @@ export default async function OwnerQuotationsPage() {
                       {formatDateTime(est.created_at)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link href={`/owner/repairs/${est.repair_job_id}`}>
-                        <Button size="sm" variant="outline">
-                          Open Repair
-                        </Button>
+                      <Link
+                        href={`/owner/repairs/${est.repair_job_id}`}
+                        className={buttonVariants({ size: "sm", variant: "outline" })}
+                      >
+                        Open Repair
                       </Link>
                     </TableCell>
                   </TableRow>

@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/shared/brand-logo";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -113,8 +114,11 @@ export default function RegisterShopPage() {
                   in.
                 </p>
               ) : null}
-              <Link href="/login" className="block">
-                <Button className="w-full">Continue to Sign In</Button>
+              <Link
+                href="/login"
+                className={cn(buttonVariants(), "w-full")}
+              >
+                Continue to Sign In
               </Link>
             </CardContent>
           </Card>

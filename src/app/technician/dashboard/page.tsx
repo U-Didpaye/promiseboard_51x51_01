@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowLeftRight, Wrench } from "lucide-react";
 import { requireStaffRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -73,12 +73,13 @@ export default async function TechnicianDashboardPage() {
           </p>
         </div>
         {(incomingTransfers ?? 0) > 0 ? (
-          <Link href="/technician/transfers">
-            <Button variant="secondary">
-              <ArrowLeftRight className="h-4 w-4" />
-              {incomingTransfers} Incoming Transfer
-              {(incomingTransfers ?? 0) > 1 ? "s" : ""}
-            </Button>
+          <Link
+            href="/technician/transfers"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+            {incomingTransfers} Incoming Transfer
+            {(incomingTransfers ?? 0) > 1 ? "s" : ""}
           </Link>
         ) : null}
       </div>

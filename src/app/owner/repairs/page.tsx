@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PlusCircle, Wrench } from "lucide-react";
 import { requireStaffRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -106,11 +106,12 @@ export default async function OwnerRepairsPage({
             Search, filter, and manage every repair ticket in {ctx.shop.name}.
           </p>
         </div>
-        <Link href="/owner/repairs/new">
-          <Button>
-            <PlusCircle className="h-4 w-4" />
-            New Repair
-          </Button>
+        <Link
+          href="/owner/repairs/new"
+          className={buttonVariants()}
+        >
+          <PlusCircle className="h-4 w-4" />
+          New Repair
         </Link>
       </div>
 
@@ -120,10 +121,15 @@ export default async function OwnerRepairsPage({
           <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Input
               name="q"
+              aria-label="Search repairs by job ID, customer, or device"
               defaultValue={sp.q ?? ""}
               placeholder="Search job ID, customer, device..."
             />
-            <Select name="status" defaultValue={statusFilter}>
+            <Select
+              name="status"
+              aria-label="Filter by repair status"
+              defaultValue={statusFilter}
+            >
               <option value="">All Statuses</option>
               {REPAIR_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -131,7 +137,11 @@ export default async function OwnerRepairsPage({
                 </option>
               ))}
             </Select>
-            <Select name="category" defaultValue={categoryFilter}>
+            <Select
+              name="category"
+              aria-label="Filter by device category"
+              defaultValue={categoryFilter}
+            >
               <option value="">All Categories</option>
               {DEVICE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -139,7 +149,11 @@ export default async function OwnerRepairsPage({
                 </option>
               ))}
             </Select>
-            <Select name="priority" defaultValue={priorityFilter}>
+            <Select
+              name="priority"
+              aria-label="Filter by priority"
+              defaultValue={priorityFilter}
+            >
               <option value="">All Priorities</option>
               <option value="normal">Normal</option>
               <option value="urgent">Urgent</option>
@@ -148,10 +162,11 @@ export default async function OwnerRepairsPage({
               <Button type="submit" className="flex-1">
                 Filter
               </Button>
-              <Link href="/owner/repairs">
-                <Button type="button" variant="outline">
-                  Reset
-                </Button>
+              <Link
+                href="/owner/repairs"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Reset
               </Link>
             </div>
           </form>
@@ -164,13 +179,16 @@ export default async function OwnerRepairsPage({
           title="No matching repairs"
           description="Try adjusting your search or status filters, or log a new repair."
           action={
-            <Link href="/owner/repairs/new">
-              <Button size="sm">Register Repair</Button>
+            <Link
+              href="/owner/repairs/new"
+              className={buttonVariants({ size: "sm" })}
+            >
+              Register Repair
             </Link>
           }
         />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -225,10 +243,11 @@ export default async function OwnerRepairsPage({
                       {formatDate(job.expected_completion_at)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link href={`/owner/repairs/${job.id}`}>
-                        <Button size="sm" variant="outline">
-                          Manage
-                        </Button>
+                      <Link
+                        href={`/owner/repairs/${job.id}`}
+                        className={buttonVariants({ size: "sm", variant: "outline" })}
+                      >
+                        Manage
                       </Link>
                     </TableCell>
                   </TableRow>
@@ -246,19 +265,17 @@ export default async function OwnerRepairsPage({
                 {page > 1 ? (
                   <Link
                     href={`/owner/repairs?page=${page - 1}&q=${encodeURIComponent(sp.q ?? "")}&status=${statusFilter}&category=${categoryFilter}&priority=${priorityFilter}`}
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
                   >
-                    <Button size="sm" variant="outline">
-                      Previous
-                    </Button>
+                    Previous
                   </Link>
                 ) : null}
                 {page < totalPages ? (
                   <Link
                     href={`/owner/repairs?page=${page + 1}&q=${encodeURIComponent(sp.q ?? "")}&status=${statusFilter}&category=${categoryFilter}&priority=${priorityFilter}`}
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
                   >
-                    <Button size="sm" variant="outline">
-                      Next
-                    </Button>
+                    Next
                   </Link>
                 ) : null}
               </div>

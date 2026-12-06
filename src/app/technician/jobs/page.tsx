@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Wrench } from "lucide-react";
 import { requireStaffRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import {
   Table,
@@ -66,7 +66,12 @@ export default async function TechnicianJobsPage({
         </div>
 
         <form className="flex items-center gap-2">
-          <Select name="status" defaultValue={statusFilter} className="w-52">
+          <Select
+            name="status"
+            aria-label="Filter by repair status"
+            defaultValue={statusFilter}
+            className="w-52"
+          >
             <option value="">All Assigned Statuses</option>
             {REPAIR_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -87,9 +92,8 @@ export default async function TechnicianJobsPage({
           description="Try clearing the status filter or check your incoming transfer requests."
         />
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
+        <Card className="overflow-hidden">
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Job ID</TableHead>
@@ -136,10 +140,11 @@ export default async function TechnicianJobsPage({
                         {formatDate(job.expected_completion_at)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Link href={`/technician/jobs/${job.id}`}>
-                          <Button size="sm" variant="outline">
-                            Open Bench
-                          </Button>
+                        <Link
+                          href={`/technician/jobs/${job.id}`}
+                          className={buttonVariants({ size: "sm", variant: "outline" })}
+                        >
+                          Open Bench
                         </Link>
                       </TableCell>
                     </TableRow>
@@ -147,7 +152,6 @@ export default async function TechnicianJobsPage({
                 })}
               </TableBody>
             </Table>
-          </CardContent>
         </Card>
       )}
     </div>

@@ -11,7 +11,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function HomePage() {
@@ -27,8 +28,11 @@ export default function HomePage() {
             >
               Staff Sign In
             </Link>
-            <Link href="/register-shop">
-              <Button size="sm">Register Shop</Button>
+            <Link
+              href="/register-shop"
+              className={buttonVariants({ size: "sm" })}
+            >
+              Register Shop
             </Link>
           </nav>
         </div>
@@ -55,23 +59,24 @@ export default function HomePage() {
                 post-closure privacy retention.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/register-shop">
-                  <Button
-                    size="lg"
-                    className="bg-pb-secondary hover:bg-pb-primary text-white"
-                  >
-                    Create Your Shop
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
+                <Link
+                  href="/register-shop"
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "bg-pb-secondary hover:bg-pb-primary text-white"
+                  )}
+                >
+                  Create Your Shop
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link href="/login">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="border-white/25 bg-transparent text-white hover:bg-white/10"
-                  >
-                    Staff Login
-                  </Button>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ size: "lg", variant: "outline" }),
+                    "border-white/25 bg-transparent text-white hover:bg-white/10"
+                  )}
+                >
+                  Staff Login
                 </Link>
               </div>
             </div>

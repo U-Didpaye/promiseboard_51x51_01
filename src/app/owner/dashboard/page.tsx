@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { requireStaffRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -100,11 +100,9 @@ export default async function OwnerDashboardPage() {
             {ctx.shop.name}.
           </p>
         </div>
-        <Link href="/owner/repairs/new">
-          <Button>
-            <PlusCircle className="h-4 w-4" />
-            New Repair
-          </Button>
+        <Link href="/owner/repairs/new" className={buttonVariants()}>
+          <PlusCircle className="h-4 w-4" />
+          New Repair
         </Link>
       </div>
 
@@ -154,8 +152,11 @@ export default async function OwnerDashboardPage() {
                 title="No repairs logged yet"
                 description="Register your first device repair to generate a job ID and customer tracking link."
                 action={
-                  <Link href="/owner/repairs/new">
-                    <Button size="sm">Register First Repair</Button>
+                  <Link
+                    href="/owner/repairs/new"
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    Register First Repair
                   </Link>
                 }
               />
@@ -263,10 +264,11 @@ export default async function OwnerDashboardPage() {
                   <p className="text-sm text-pb-muted">
                     No active technicians yet.
                   </p>
-                  <Link href="/owner/technicians">
-                    <Button size="sm" variant="outline">
-                      Invite Technician
-                    </Button>
+                  <Link
+                    href="/owner/technicians"
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
+                  >
+                    Invite Technician
                   </Link>
                 </div>
               ) : (

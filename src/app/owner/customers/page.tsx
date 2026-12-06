@@ -49,7 +49,7 @@ export default async function OwnerCustomersPage() {
           description="Customers are automatically added when you register a repair."
         />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Copy, Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -148,18 +148,24 @@ export function NewRepairForm({
               Copy PIN
             </Button>
 
-            <a href={waLinkUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="secondary">
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp Link
-              </Button>
+            <a
+              href={waLinkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp Link
             </a>
 
-            <a href={waPinUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="secondary">
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp PIN
-              </Button>
+            <a
+              href={waPinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp PIN
             </a>
 
             <Button

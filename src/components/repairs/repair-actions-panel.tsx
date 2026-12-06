@@ -67,9 +67,12 @@ export function RepairActionsPanel({
     (target) =>
       role === "owner" || TECHNICIAN_ALLOWED_TARGET_STATUSES.includes(target)
   );
-  const [nextStatus, setNextStatus] = React.useState<string>(
-    allowedTransitions[0] ?? ""
-  );
+  const [selectedNextStatus, setSelectedNextStatus] = React.useState<string>("");
+  const effectiveNextStatus = allowedTransitions.includes(
+    selectedNextStatus as RepairStatus
+  )
+    ? selectedNextStatus
+    : (allowedTransitions[0] ?? "");
   const [statusNote, setStatusNote] = React.useState("");
   const [collectionInstructions, setCollectionInstructions] = React.useState("");
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
@@ -101,7 +104,11 @@ export function RepairActionsPanel({
   const [uploading, setUploading] = React.useState(false);
 
   // Assignment & Transfer state
-  const [assignTechId, setAssignTechId] = React.useState(assignedTechnicianId ?? "");
+  const [selectedAssignTechId, setSelectedAssignTechId] = React.useState<
+    string | null
+  >(null);
+  const effectiveAssignTechId =
+    selectedAssignTechId ?? (assignedTechnicianId ?? "");
   const [assignNote, setAssignNote] = React.useState("");
   const [assigning, setAssigning] = React.useState(false);
 
@@ -113,18 +120,18 @@ export function RepairActionsPanel({
 
   const handleStatusUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nextStatus) return;
+    if (!effectiveNextStatus) return;
     setUpdatingStatus(true);
     try {
       const res = await fetch(`/api/repairs/${repairId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          toStatus: nextStatus,
+          toStatus: effectiveNextStatus,
           note: statusNote,
           visibility: "customer",
           collectionInstructions:
-            nextStatus === "ready_for_collection"
+            effectiveNextStatus === "ready_for_collection"
               ? collectionInstructions
               : undefined,
         }),
@@ -135,6 +142,7 @@ export function RepairActionsPanel({
         return;
       }
       toast.success("Repair status updated");
+      setSelectedNextStatus("");
       setStatusNote("");
       router.refresh();
     } catch {
@@ -273,13 +281,16 @@ export function RepairActionsPanel({
 
   const handleAssignTechnician = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignTechId) return;
+    if (!effectiveAssignTechId) return;
     setAssigning(true);
     try {
       const res = await fetch(`/api/repairs/${repairId}/assign`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ technicianId: assignTechId, note: assignNote }),
+        body: JSON.stringify({
+          technicianId: effectiveAssignTechId,
+          note: assignNote,
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -287,6 +298,7 @@ export function RepairActionsPanel({
         return;
       }
       toast.success("Technician assignment updated");
+      setSelectedAssignTechId(null);
       setAssignNote("");
       router.refresh();
     } catch {
@@ -356,8 +368,8 @@ export function RepairActionsPanel({
                   <Label htmlFor="nextStatus">Next Status</Label>
                   <Select
                     id="nextStatus"
-                    value={nextStatus}
-                    onChange={(e) => setNextStatus(e.target.value)}
+                    value={effectiveNextStatus}
+                    onChange={(e) => setSelectedNextStatus(e.target.value)}
                   >
                     {allowedTransitions.map((s) => (
                       <option key={s} value={s}>
@@ -367,7 +379,7 @@ export function RepairActionsPanel({
                   </Select>
                 </div>
 
-                {nextStatus === "ready_for_collection" ? (
+                {effectiveNextStatus === "ready_for_collection" ? (
                   <div className="space-y-1.5">
                     <Label htmlFor="collectionInstructions">
                       Collection Instructions (Customer Visible)
@@ -566,8 +578,11 @@ export function RepairActionsPanel({
                       className="grid gap-2 rounded-lg border border-pb-border p-3 sm:grid-cols-12 items-end"
                     >
                       <div className="sm:col-span-3 space-y-1">
-                        <Label className="text-xs">Type</Label>
+                        <Label htmlFor={`estimate-item-type-${idx}`} className="text-xs">
+                          Type
+                        </Label>
                         <Select
+                          id={`estimate-item-type-${idx}`}
                           value={item.item_type}
                           onChange={(e) => {
                             const val = e.target.value as
@@ -587,8 +602,11 @@ export function RepairActionsPanel({
                         </Select>
                       </div>
                       <div className="sm:col-span-4 space-y-1">
-                        <Label className="text-xs">Description</Label>
+                        <Label htmlFor={`estimate-item-desc-${idx}`} className="text-xs">
+                          Description
+                        </Label>
                         <Input
+                          id={`estimate-item-desc-${idx}`}
                           required
                           value={item.description}
                           onChange={(e) =>
@@ -604,8 +622,11 @@ export function RepairActionsPanel({
                         />
                       </div>
                       <div className="sm:col-span-2 space-y-1">
-                        <Label className="text-xs">Qty</Label>
+                        <Label htmlFor={`estimate-item-qty-${idx}`} className="text-xs">
+                          Qty
+                        </Label>
                         <Input
+                          id={`estimate-item-qty-${idx}`}
                           type="number"
                           min={1}
                           required
@@ -622,8 +643,11 @@ export function RepairActionsPanel({
                         />
                       </div>
                       <div className="sm:col-span-2 space-y-1">
-                        <Label className="text-xs">Unit ₹</Label>
+                        <Label htmlFor={`estimate-item-price-${idx}`} className="text-xs">
+                          Unit ₹
+                        </Label>
                         <Input
+                          id={`estimate-item-price-${idx}`}
                           type="number"
                           min={0}
                           step="1"
@@ -791,8 +815,8 @@ export function RepairActionsPanel({
                   <Label htmlFor="assignTechId">Assign To</Label>
                   <Select
                     id="assignTechId"
-                    value={assignTechId}
-                    onChange={(e) => setAssignTechId(e.target.value)}
+                    value={effectiveAssignTechId}
+                    onChange={(e) => setSelectedAssignTechId(e.target.value)}
                   >
                     <option value="">Select technician...</option>
                     {technicians.map((t) => (
@@ -811,7 +835,7 @@ export function RepairActionsPanel({
                     placeholder="Prioritize board-level check"
                   />
                 </div>
-                <Button type="submit" disabled={assigning || !assignTechId}>
+                <Button type="submit" disabled={assigning || !effectiveAssignTechId}>
                   {assigning ? "Saving..." : "Update Assignment"}
                 </Button>
               </form>

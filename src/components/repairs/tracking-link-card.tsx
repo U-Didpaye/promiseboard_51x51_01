@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Copy, Link2, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -133,19 +133,25 @@ export function TrackingLinkCard({
                 Copy PIN
               </Button>
               {waLinkUrl ? (
-                <a href={waLinkUrl} target="_blank" rel="noopener noreferrer">
-                  <Button size="sm" variant="secondary">
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    WhatsApp Link
-                  </Button>
+                <a
+                  href={waLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ size: "sm", variant: "secondary" })}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp Link
                 </a>
               ) : null}
               {waPinUrl ? (
-                <a href={waPinUrl} target="_blank" rel="noopener noreferrer">
-                  <Button size="sm" variant="secondary">
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    WhatsApp PIN
-                  </Button>
+                <a
+                  href={waPinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ size: "sm", variant: "secondary" })}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp PIN
                 </a>
               ) : null}
             </div>
